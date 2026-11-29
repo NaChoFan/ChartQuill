@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>落笔成历 · ChartQuill | 电子病历编辑演示</title>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #ffffff;
+      --bg-canvas-area: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background: #f1f5f9;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .top-header {
+      background: var(--bg-app);
+      color: #fff;
+      height: 52px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .brand-title { font-size: 15.5px; font-weight: 600; }
+    .brand-sub { font-size: 11.5px; color: #94a3b8; }
+    .status-pills { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 3px 10px;
+      border-radius: 999px;
+      color: #e2e8f0;
+    }
+    .pill.active { background: #1e3a8a; border-color: #3b82f6; color: #93c5fd; }
+
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+    .toolbar-group:last-child { border-right: none; }
+    .toolbar-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    button, select, input[type="text"], input[type="number"] {
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+    .btn {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 4px 9px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn:hover:not(:disabled) { background: #e2e8f0; border-color: #94a3b8; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-danger { background: #fef2f2; border-color: #fca5a5; color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .select-box { padding: 4px 7px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 325px 1fr 380px;
+      overflow: hidden;
+    }
+    .side-panel {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .side-panel.right { border-right: none; border-left: 1px solid var(--border); }
+    .panel-header {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-body { flex: 1; overflow-y: auto; padding: 10px; }
+
+    .field-card {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .field-card:hover, .field-card.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .field-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+    .field-name { font-size: 12.5px; font-weight: 600; color: #1e293b; }
+    .field-tag {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0e7ff;
+      color: #1d4ed8;
+      font-family: monospace;
+    }
+    .field-meta { font-size: 10.5px; color: var(--text-muted); margin-bottom: 4px; font-family: monospace; }
+    .field-val {
+      font-size: 12px;
+      color: #334155;
+      background: #f8fafc;
+      padding: 3px 6px;
+      border-radius: 4px;
+      border-left: 3px solid #3b82f6;
+      word-break: break-all;
+    }
+
+    .qc-box { margin-bottom: 10px; padding: 8px 10px; border-radius: 7px; font-size: 11.5px; }
+    .qc-pass { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .qc-fail { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+    .qc-item { margin-top: 3px; padding-left: 8px; border-left: 2px solid #ef4444; }
+
+    .center-viewport {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas-area);
+      overflow: hidden;
+      position: relative;
+    }
+    #myWriterControl-1 { flex: 1; overflow-y: auto; padding: 20px 0; position: relative; }
+    .bottom-pagebar {
+      height: 34px;
+      background: #D5D8E6;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #1e293b;
+      border-top: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border); background: #f8fafc; }
+    .tab-btn {
+      flex: 1;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #fff; }
+    .code-area {
+      width: 100%;
+      height: 100%;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      padding: 10px;
+      border: none;
+      background: #0f172a;
+      color: #e2e8f0;
+      resize: none;
+      outline: none;
+    }
+    .edit-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .edit-box h4 { font-size: 12.5px; color: #1e3a8a; margin-bottom: 6px; }
+    .form-row { margin-bottom: 6px; }
+    .form-row label { display: block; font-size: 11px; color: #475569; margin-bottom: 2px; font-weight: 600; }
+    .form-row input, .form-row textarea {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .form-row textarea { min-height: 54px; resize: vertical; }
+  </style>
+</head>
+<body>
+
+  <header class="top-header">
+    <div class="brand">
+      <span class="brand-badge">.NET 10 / C# 14 全功能版</span>
+      <div>
+        <div class="brand-title">落笔成历 · ChartQuill</div>
+        <div class="brand-sub">原位 IME 打字 · Undo/Redo · 四级审签留痕 · 6 大专科医学公式图元 · 复杂表格合并/斜线 · 病程记录连续排版 · BMI 级联计算</div>
+      </div>
+    </div>
+    <div class="status-pills">
+      <span class="pill active" id="pillUser">当前审签：测试医生D（主任医师 - Level 3）</span>
+      <span class="pill" id="pillMode">视图：四级审签留痕</span>
+      <span class="pill" id="pillCaret">光标：未聚焦</span>
+      <span class="pill" id="pillModified">状态：未修改</span>
+    </div>
+  </header>
+
+  <!-- 第一排工具栏：Undo/Redo、医师留痕、数据源与级联联动、质控 -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="btn" id="btnUndo" onclick="execCmd('Undo')" title="撤销 (Ctrl+Z)">↶ 撤销</button>
+      <button class="btn" id="btnRedo" onclick="execCmd('Redo')" title="重做 (Ctrl+Y)">↷ 重做</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label">审签医师:</span>
+      <select class="select-box" id="selPhysician" onchange="switchPhysician()">
+        <option value="0|DOC_101|测试医生A（住院医师）">0-住院医师(测试医生A)</option>
+        <option value="1|DOC_201|测试医生B（主治医师）">1-主治医师(测试医生B)</option>
+        <option value="2|DOC_301|测试医生C（副主任医师）">2-副主任医师(测试医生C)</option>
+        <option value="3|DOC_901|测试医生D（主任医师）" selected>3-主任医师(测试医生D)</option>
+      </select>
+      <button class="btn" onclick="toggleCleanView()">切换清洁/留痕</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label">级联与数据源:</span>
+      <button class="btn btn-primary" onclick="simulateHisDataSourceSync()">HIS 数据源回填</button>
+      <button class="btn" onclick="execCmd('ToggleAllergyCheckBox')">勾选/取消“药物过敏”(联动显隐)</button>
+      <button class="btn" onclick="simulateWeightChangeForBmi()">改体重85kg(自动算BMI)</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label">表格与专科图元:</span>
+      <button class="btn" onclick="execCmd('TableInsertRow', 'TABLE_VITAL_SIGNS')">+表格行</button>
+      <button class="btn" onclick="execCmd('TableMergeDemo')">合并单元格</button>
+      <button class="btn" onclick="execCmd('TableSplitDemo')">拆分单元格</button>
+      <button class="btn" onclick="execCmd('TableDiagonalDemo')">斜线表头</button>
+      <button class="btn" onclick="insertPainScaleExpr()">+疼痛评分尺(VAS)</button>
+    </div>
+
+    <div class="toolbar-group">
+      <span class="toolbar-label">病程连续排版:</span>
+      <button class="btn btn-primary" onclick="appendNextProgressNote()">+追加病程子文档(AppendSubDoc)</button>
+      <span class="toolbar-label" style="margin-left:4px;">续打偏移:</span>
+      <input type="range" id="rngOffset" min="0" max="240" step="20" value="0" oninput="onOffsetChange(this.value)" style="width:75px;" />
+      <span id="lblOffset" style="font-size:11.5px;min-width:36px;">0px</span>
+      <button class="btn btn-danger" onclick="resetDemo()">重置</button>
+    </div>
+  </div>
+
+  <!-- 主工作区 -->
+  <div class="workspace">
+    <!-- 左侧：原位编辑/下拉字典选择 + 实时质控 + 结构化数据元列表 -->
+    <aside class="side-panel">
+      <div class="panel-header">
+        <span>结构化数据元 &amp; 病程子文档</span>
+        <span id="fieldCountBadge" class="field-tag">0 项</span>
+      </div>
+      <div class="panel-body">
+        <div class="edit-box">
+          <h4 id="editFieldTitle">单击画布任意输入域可直接键盘打字，或在此处修改</h4>
+          <input type="hidden" id="editFieldId" value="FIELD_CHIEF_COMPLAINT" />
+          <div class="form-row">
+            <label>当前聚焦元素 (FocusedElementId / CaretOffset)</label>
+            <input type="text" id="editFieldIdDisplay" value="FIELD_CHIEF_COMPLAINT" readonly style="background:#f1f5f9;" />
+          </div>
+          <div class="form-row" id="dropdownSelectRow" style="display:none;">
+            <label>内联字典下拉框 (QueryListItems / ListItems)</label>
+            <select class="select-box" id="editFieldDropdown" style="width:100%;" onchange="onDropdownSelect(this.value)"></select>
+          </div>
+          <div class="form-row">
+            <label>元素内容 (支持退格/光标移动/四级医师红蓝留痕)</label>
+            <textarea id="editFieldText">反复咳嗽、咳黄脓痰5天，加重伴发热、气促1天。</textarea>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="applyFieldModification()">
+              提交修改并留痕
+            </button>
+            <button class="btn" onclick="simulateAbnormalTemp()" title="测试值域上限拦截">测44.5℃质控</button>
+          </div>
+        </div>
+
+        <div id="qcContainer"></div>
+        <div id="subDocListContainer" style="margin-bottom:8px;"></div>
+        <div id="fieldListContainer"></div>
+      </div>
+    </aside>
+
+    <!-- 中央：高清分页画布 + 隐藏原生 IME 中文输入代理 -->
+    <main class="center-viewport">
+      <div id="myWriterControl-1" dctype="WriterControlForWASM">
+        <div dctype="page-container" id="pageContainer"></div>
+        <!-- 隐藏原生 IME 输入框：单击画布输入域后自动聚焦，支持搜狗/微软拼音原位打字、左右方向键移动光标、退格删除、Ctrl+Z 撤销 -->
+        <textarea id="imeProxyInput" style="position:fixed;opacity:0;pointer-events:none;width:2px;height:18px;z-index:-1;"></textarea>
+      </div>
+      <div class="bottom-pagebar">
+        <span id="pageBarInfo">第 1 页，共 1 页</span>
+        <span id="hitTestHint" style="color:#334155;font-size:11.5px;">
+          提示：<strong>单击</strong>画布上的蓝色输入域即可直接用键盘/中文输入法原位打字（蓝色竖线为实时光标）；<strong>单击勾选框</strong>可触发联动显隐
+        </span>
+      </div>
+    </main>
+
+    <!-- 右侧：多格式实时导出 -->
+    <aside class="side-panel right">
+      <div class="panel-header">
+        <span>多格式实时导出 (SaveDocumentToString)</span>
+        <button class="btn" style="padding:2px 8px;font-size:11px;" onclick="copyCurrentOutput()">复制</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('xml', this)">DCWriter XML</button>
+        <button class="tab-btn" onclick="switchTab('json', this)">结构化 JSON</button>
+        <button class="tab-btn" onclick="switchTab('html', this)">留痕 HTML</button>
+        <button class="tab-btn" onclick="switchTab('text', this)">纯文本 Text</button>
+      </div>
+      <div style="flex:1;position:relative;overflow:hidden;">
+        <textarea id="codeViewer" class="code-area" readonly></textarea>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const RenderCommandKind = {
+      PagePaper: 0,
+      FillRect: 1,
+      StrokeRect: 2,
+      DrawLine: 3,
+      DrawText: 4,
+      DrawInputFieldBracket: 5,
+      DrawRevisionStrike: 6,
+      DrawRevisionUnderline: 7,
+      DrawContinuePrintMask: 8,
+      DrawCaret: 9,
+      DrawSelectionHighlight: 10,
+      DrawDiagonalLine: 11,
+      DrawCircle: 12,
+      DrawMedicalExpression: 13,
+      DrawSubDocHeader: 14
+    };
+
+    let currentState = null;
+    let currentTab = 'xml';
+    let currentZoom = 1.0;
+    let currentOffset = 0;
+    let selectedFieldId = 'FIELD_CHIEF_COMPLAINT';
+    let isImeComposing = false;
+
+    /**
+     * 绘制 6 大类专科医学表达式矢量图元（月经史分式、十字牙位图、瞳孔对光反射图、胎心图、疼痛评分尺、三测单体温折线图）
+     */
+    function drawMedicalExpressionGraphic(ctx, cmd) {
+      const parts = (cmd.extraPayload || '').split('|');
+      const exprType = parts[0] || 'MenstrualHistory';
+      const leftVal = parts[1] || '';
+      const topVal = parts[2] || '';
+      const bottomVal = parts[3] || '';
+      const rightVal = parts[4] || '';
+      const series = parts[5] || '';
+      const { x, y, width: w, height: h } = cmd;
+
+      ctx.save();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.strokeStyle = '#93C5FD';
+      ctx.lineWidth = 1;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.strokeStyle = '#1E3A8A';
+      ctx.font = '11.5px "Microsoft YaHei", SimSun, sans-serif';
+      ctx.textBaseline = 'middle';
+
+      if (exprType === 'MenstrualHistory') {
+        const midX = x + w * 0.42;
+        const midY = y + h * 0.5;
+        ctx.fillText(leftVal + '岁', x + 6, midY);
+        ctx.beginPath();
+        ctx.moveTo(midX - 20, midY);
+        ctx.lineTo(midX + 20, midY);
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillText(topVal, midX, y + h * 0.27);
+        ctx.fillText(bottomVal, midX, y + h * 0.75);
+        ctx.textAlign = 'left';
+        ctx.fillText(rightVal, midX + 24, midY);
+      } else if (exprType === 'DentalArch' || exprType === 'FetalHeart') {
+        const cx = x + w * 0.5;
+        const cy = y + h * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 8, cy);
+        ctx.lineTo(x + w - 8, cy);
+        ctx.moveTo(cx, y + 5);
+        ctx.lineTo(cx, y + h - 5);
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText('牙位 ' + leftVal, cx - 6, y + h * 0.26);
+        ctx.fillText(bottomVal, cx - 6, y + h * 0.76);
+        ctx.textAlign = 'left';
+        ctx.fillText(topVal, cx + 6, y + h * 0.26);
+        ctx.fillText(rightVal, cx + 6, y + h * 0.76);
+      } else if (exprType === 'PupilChart') {
+        const rLeft = Math.min(9, Math.max(2, parseFloat(leftVal) || 3) * 1.7);
+        const rRight = Math.min(9, Math.max(2, parseFloat(rightVal) || 3) * 1.7);
+        const cy = y + h * 0.42;
+        ctx.beginPath();
+        ctx.arc(x + 30, cy, rLeft, 0, Math.PI * 2);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + w * 0.62, cy, rRight, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '10.5px sans-serif';
+        ctx.fillText(`左${leftVal}mm(${topVal})`, x + 6, y + h - 8);
+        ctx.fillText(`右${rightVal}mm(${bottomVal})`, x + w * 0.52, y + h - 8);
+      } else if (exprType === 'PainScale') {
+        const score = Math.min(10, Math.max(0, parseFloat(series || leftVal) || 0));
+        const barX = x + 10;
+        const barW = w - 20;
+        const barY = y + h * 0.42;
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(barX, barY);
+        ctx.lineTo(barX + barW, barY);
+        ctx.stroke();
+        const dotX = barX + (score / 10) * barW;
+        ctx.fillStyle = score >= 7 ? '#DC2626' : score >= 4 ? '#D97706' : '#16A34A';
+        ctx.beginPath();
+        ctx.arc(dotX, barY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '10.5px sans-serif';
+        ctx.fillText(`疼痛评分 VAS: ${score}/10 分`, barX, y + h - 8);
+      } else if (exprType === 'VitalSignsMiniChart') {
+        const vals = (series || '36.8,37.4,38.6,37.8,36.6').split(',').map(v => parseFloat(v) || 37);
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        vals.forEach((v, idx) => {
+          const px = x + 10 + (idx / Math.max(1, vals.length - 1)) * (w - 20);
+          const py = y + h - 8 - ((Math.min(41, Math.max(35, v)) - 35) / 6) * (h - 22);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.fillStyle = '#991B1B';
+        ctx.font = '10px sans-serif';
+        ctx.fillText(`三测单体温(${vals.join('→')}℃)`, x + 6, y + 10);
+      }
+      ctx.restore();
+    }
+
+    function renderPageToCanvas(canvas, page, zoomRate = 1.0) {
+      const dpr = window.devicePixelRatio || 1;
+      const logicalWidth = Math.round(page.width * zoomRate);
+      const logicalHeight = Math.round(page.height * zoomRate);
+
+      canvas.width = logicalWidth * dpr;
+      canvas.height = logicalHeight * dpr;
+      canvas.style.width = logicalWidth + 'px';
+      canvas.style.height = logicalHeight + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr * zoomRate, dpr * zoomRate);
+
+      for (const cmd of page.commands) {
+        const needsClip = typeof cmd.clipBottom === 'number';
+        if (needsClip) {
+          ctx.save();
+          ctx.beginPath();
+          const clipLeft = cmd.clipLeft ?? 0;
+          ctx.rect(clipLeft, 0, (cmd.clipRight ?? page.width) - clipLeft, cmd.clipBottom);
+          ctx.clip();
+        }
+        switch (cmd.kind) {
+          case RenderCommandKind.PagePaper:
+          case RenderCommandKind.FillRect:
+          case RenderCommandKind.DrawSelectionHighlight:
+          case RenderCommandKind.DrawContinuePrintMask:
+            ctx.fillStyle = cmd.color || '#FFFFFF';
+            ctx.fillRect(cmd.x, cmd.y, cmd.width, cmd.height);
+            if (cmd.kind === RenderCommandKind.DrawContinuePrintMask && cmd.text) {
+              ctx.strokeStyle = '#94a3b8';
+              ctx.setLineDash([6, 4]);
+              ctx.strokeRect(cmd.x, cmd.y, cmd.width, cmd.height);
+              ctx.setLineDash([]);
+              ctx.fillStyle = '#64748b';
+              ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+              ctx.fillText(cmd.text + ' (纵向偏移 ' + Math.round(cmd.height) + 'px)', cmd.x + 16, cmd.y + cmd.height / 2 - 6);
+            }
+            break;
+
+          case RenderCommandKind.DrawCaret:
+            ctx.fillStyle = cmd.color || '#1D4ED8';
+            ctx.fillRect(cmd.x, cmd.y, Math.max(2, cmd.width), cmd.height);
+            break;
+
+          case RenderCommandKind.StrokeRect:
+            ctx.strokeStyle = cmd.color || '#4B5563';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cmd.x, cmd.y, cmd.width, cmd.height);
+            break;
+
+          case RenderCommandKind.DrawDiagonalLine:
+            ctx.strokeStyle = cmd.color || '#4B5563';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            if (cmd.extraPayload === 'TopRightToBottomLeft') {
+              ctx.moveTo(cmd.x + cmd.width, cmd.y);
+              ctx.lineTo(cmd.x, cmd.y + cmd.height);
+            } else {
+              ctx.moveTo(cmd.x, cmd.y);
+              ctx.lineTo(cmd.x + cmd.width, cmd.y + cmd.height);
+            }
+            ctx.stroke();
+            break;
+
+          case RenderCommandKind.DrawSubDocHeader:
+            ctx.fillStyle = '#EFF6FF';
+            ctx.fillRect(cmd.x, cmd.y, cmd.width, cmd.height);
+            ctx.strokeStyle = '#93C5FD';
+            ctx.beginPath();
+            ctx.moveTo(cmd.x, cmd.y);
+            ctx.lineTo(cmd.x + cmd.width, cmd.y);
+            ctx.stroke();
+            if (cmd.text) {
+              ctx.font = `bold ${cmd.fontSize}px ${cmd.fontName || '黑体, sans-serif'}`;
+              ctx.fillStyle = cmd.color || '#1E3A8A';
+              ctx.textBaseline = 'top';
+              ctx.fillText(cmd.text, cmd.x + 6, cmd.y + 4);
+            }
+            break;
+
+          case RenderCommandKind.DrawMedicalExpression:
+            drawMedicalExpressionGraphic(ctx, cmd);
+            break;
+
+          case RenderCommandKind.DrawLine:
+          case RenderCommandKind.DrawRevisionStrike:
+          case RenderCommandKind.DrawRevisionUnderline:
+            ctx.strokeStyle = cmd.color || '#000000';
+            ctx.lineWidth = Math.max(1.2, cmd.height);
+            ctx.beginPath();
+            ctx.moveTo(cmd.x, cmd.y);
+            ctx.lineTo(cmd.x + cmd.width, cmd.y);
+            ctx.stroke();
+            break;
+
+          case RenderCommandKind.DrawText:
+          case RenderCommandKind.DrawInputFieldBracket:
+            if (cmd.text) {
+              const weight = cmd.bold ? 'bold ' : '';
+              const style = cmd.italic ? 'italic ' : '';
+              const font = cmd.fontName || '宋体, SimSun, serif';
+              ctx.font = `${style}${weight}${cmd.fontSize}px ${font}`;
+              ctx.fillStyle = cmd.color || '#000000';
+              ctx.textBaseline = cmd.textBaselineOffset == null ? 'top' : 'alphabetic';
+              const textY = cmd.y + (cmd.textBaselineOffset ?? 3);
+              if (cmd.textMaxWidth == null) ctx.fillText(cmd.text, cmd.x, textY);
+              else ctx.fillText(cmd.text, cmd.x, textY, cmd.textMaxWidth);
+            }
+            break;
+        }
+        if (needsClip) ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function updateUiFromState(state) {
+      currentState = state;
+
+      document.getElementById('btnUndo').disabled = !state.canUndoCount;
+      document.getElementById('btnRedo').disabled = !state.canRedoCount;
+
+      if (state.currentUser) {
+        document.getElementById('pillUser').textContent =
+          `当前审签：${state.currentUser.name} (Level ${state.currentUser.permissionLevel})`;
+      }
+      const modePill = document.getElementById('pillMode');
+      modePill.textContent = state.inComplexViewMode ? '视图：四级审签留痕' : '视图：清洁预览 (CleanView)';
+      modePill.className = state.inComplexViewMode ? 'pill active' : 'pill';
+
+      const caretPill = document.getElementById('pillCaret');
+      caretPill.textContent = state.focusedElementId
+        ? `光标：${state.focusedElementId} @ 字符#${state.caretCharOffset}`
+        : '光标：未聚焦';
+
+      const modPill = document.getElementById('pillModified');
+      modPill.textContent = state.modified ? '状态：已修改' : '状态：未修改';
+      modPill.className = state.modified ? 'pill active' : 'pill';
+
+      const container = document.getElementById('pageContainer');
+      container.innerHTML = '';
+      for (const page of state.layout.pages) {
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('dctype', 'page');
+        canvas.style.boxShadow = '0 6px 20px rgba(15, 23, 42, 0.16)';
+        canvas.style.margin = '0 auto 22px auto';
+        canvas.style.display = 'block';
+        canvas.style.background = '#FFFFFF';
+        canvas.style.cursor = 'text';
+
+        renderPageToCanvas(canvas, page, currentZoom);
+
+        // 单击：字符级光标定位 + 激活隐藏原生 IME 输入代理 / 勾选框切换
+        canvas.addEventListener('click', async (ev) => {
+          const rect = canvas.getBoundingClientRect();
+          const x = (ev.clientX - rect.left) / currentZoom;
+          const y = (ev.clientY - rect.top) / currentZoom;
+          const res = await fetch('/api/emr/hittest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pageIndex: page.pageIndex, x, y })
+          });
+          const data = await res.json();
+          if (data.state) {
+            updateUiFromState(data.state);
+          }
+          if (data.field && data.field.id) {
+            selectFieldForEdit(data.field, false);
+            const ime = document.getElementById('imeProxyInput');
+            ime.style.left = ev.clientX + 'px';
+            ime.style.top = ev.clientY + 'px';
+            ime.focus();
+            document.getElementById('hitTestHint').innerHTML =
+              `<strong style="color:#1d4ed8;">光标已定位：</strong>【${data.field.name || data.field.id}】 字符偏移 #${data.exactCharIdx} —— 现在可直接敲键盘或用中文输入法原位打字！`;
+          }
+        });
+
+        container.appendChild(canvas);
+      }
+
+      document.getElementById('pageBarInfo').textContent = `第 1 页，共 ${state.pageCount} 页 | 已加载病程子文档: ${(state.subDocumentIds || []).length} 篇`;
+
+      const qcBox = document.getElementById('qcContainer');
+      if (!state.validationErrors || state.validationErrors.length === 0) {
+        qcBox.innerHTML = `<div class="qc-box qc-pass"><strong>✓ 病历实时质控通过 (DocumentValueValidate)</strong><div>全部必填项与生命体征值域均符合临床规范。</div></div>`;
+      } else {
+        const itemsHtml = state.validationErrors
+          .map(e => `<div class="qc-item">• [${e.errorType}] ${e.message}</div>`)
+          .join('');
+        qcBox.innerHTML = `<div class="qc-box qc-fail"><strong>⚠ 发现 ${state.validationErrors.length} 项病历质控缺陷</strong>${itemsHtml}</div>`;
+      }
+
+      // 病程子文档列表
+      const subDocBox = document.getElementById('subDocListContainer');
+      if (state.subDocumentIds && state.subDocumentIds.length > 0) {
+        subDocBox.innerHTML = `<div class="qc-box" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;">
+          <strong>已连续排版病程子文档 (${state.subDocumentIds.length} 篇)：</strong>
+          <div>${state.subDocumentIds.map(id => `<span class="field-tag" style="margin-right:4px;">${id}</span>`).join('')}</div>
+        </div>`;
+      } else {
+        subDocBox.innerHTML = '';
+      }
+
+      document.getElementById('fieldCountBadge').textContent = `${state.inputFields.length} 项`;
+      const listEl = document.getElementById('fieldListContainer');
+      listEl.innerHTML = '';
+      for (const f of state.inputFields) {
+        const card = document.createElement('div');
+        card.className = 'field-card' + (f.id === (state.focusedElementId || selectedFieldId) ? ' selected' : '');
+        const ctrlId = f.customAttributes?.mrControlId || '-';
+        const objNo = f.customAttributes?.mrCtrlObjectNo || f.id;
+        card.innerHTML = `
+          <div class="field-top">
+            <span class="field-name">${f.name || f.id}</span>
+            <span class="field-tag">${objNo}</span>
+          </div>
+          <div class="field-meta">mrControlId: ${ctrlId} | 300DPI Top: ${f.topInOwnerPage}</div>
+          <div class="field-val">${f.text || '<span style="color:#94a3b8;">(空)</span>'}</div>
+        `;
+        card.onclick = () => selectFieldForEdit(f, true);
+        listEl.appendChild(card);
+      }
+
+      refreshCodeViewer();
+    }
+
+    function selectFieldForEdit(f, focusTextarea = true) {
+      selectedFieldId = f.id;
+      document.getElementById('editFieldTitle').textContent = `正在编辑：【${f.name || f.id}】`;
+      document.getElementById('editFieldId').value = f.id;
+      document.getElementById('editFieldIdDisplay').value = `${f.id} (${f.customAttributes?.mrCtrlObjectNo || ''})`;
+      document.getElementById('editFieldText').value = f.text || '';
+
+      // 如果该输入域带有下拉字典选项 (DropdownList)，显示下拉选择器
+      const dropRow = document.getElementById('dropdownSelectRow');
+      const dropSel = document.getElementById('editFieldDropdown');
+      if (f.listItems && f.listItems.length > 0) {
+        dropRow.style.display = 'block';
+        dropSel.innerHTML = f.listItems
+          .map(it => `<option value="${it.text}" ${it.text === f.text ? 'selected' : ''}>${it.text} (编码:${it.value})</option>`)
+          .join('');
+      } else {
+        dropRow.style.display = 'none';
+      }
+
+      if (focusTextarea) {
+        document.getElementById('editFieldText').focus();
+      }
+    }
+
+    async function onDropdownSelect(val) {
+      document.getElementById('editFieldText').value = val;
+      await applyFieldModification();
+    }
+
+    async function applyFieldModification() {
+      const elementId = document.getElementById('editFieldId').value;
+      const newText = document.getElementById('editFieldText').value;
+      const res = await fetch('/api/emr/set-field', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ elementId, newValue: newText, newText })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function execCmd(command, param = null) {
+      const res = await fetch('/api/emr/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command, showUi: false, param, offset: currentOffset })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function switchPhysician() {
+      const val = document.getElementById('selPhysician').value;
+      const [levelStr, userId, userName] = val.split('|');
+      const res = await fetch('/api/emr/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, userName, permissionLevel: parseInt(levelStr, 10), enableTrack: true })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function toggleCleanView() {
+      if (!currentState) return;
+      const nextClean = currentState.inComplexViewMode ? 'true' : 'false';
+      await execCmd('CleanViewMode', nextClean);
+    }
+
+    async function simulateHisDataSourceSync() {
+      const res = await fetch('/api/emr/bind-datasource', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dataSourceName: 'INP_PATIENT_DS',
+          values: {
+            patientName: '测试患者B',
+            genderName: '女',
+            ageText: '34岁'
+          }
+        })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function simulateWeightChangeForBmi() {
+      const res = await fetch('/api/emr/set-field', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ elementId: 'FIELD_WEIGHT', newValue: '85', newText: '85' })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function insertPainScaleExpr() {
+      const res = await fetch('/api/emr/medical-expr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'EXPR_PAIN_VAS',
+          expressionType: 'PainScale',
+          seriesData: '6'
+        })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function appendNextProgressNote() {
+      const res = await fetch('/api/emr/append-subdoc', { method: 'POST' });
+      updateUiFromState(await res.json());
+    }
+
+    async function simulateAbnormalTemp() {
+      const res = await fetch('/api/emr/set-field', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ elementId: 'FIELD_BODY_TEMP', newValue: '44.5', newText: '44.5' })
+      });
+      updateUiFromState(await res.json());
+    }
+
+    async function onOffsetChange(val) {
+      currentOffset = parseFloat(val);
+      document.getElementById('lblOffset').textContent = `${currentOffset}px`;
+      const res = await fetch(`/api/emr/init?offset=${currentOffset}`);
+      updateUiFromState(await res.json());
+    }
+
+    async function resetDemo() {
+      currentOffset = 0;
+      document.getElementById('rngOffset').value = '0';
+      document.getElementById('lblOffset').textContent = '0px';
+      const res = await fetch('/api/emr/reset', { method: 'POST' });
+      updateUiFromState(await res.json());
+    }
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      refreshCodeViewer();
+    }
+
+    function refreshCodeViewer() {
+      if (!currentState) return;
+      const viewer = document.getElementById('codeViewer');
+      switch (currentTab) {
+        case 'xml': viewer.value = currentState.xmlPreview; break;
+        case 'json': viewer.value = currentState.jsonPreview; break;
+        case 'html': viewer.value = currentState.htmlPreview; break;
+        case 'text': viewer.value = currentState.textPreview; break;
+      }
+    }
+
+    function copyCurrentOutput() {
+      const viewer = document.getElementById('codeViewer');
+      navigator.clipboard.writeText(viewer.value);
+    }
+
+    // 初始化隐藏原生 IME 中文输入法代理
+    window.addEventListener('DOMContentLoaded', async () => {
+      const ime = document.getElementById('imeProxyInput');
+      ime.addEventListener('compositionstart', () => { isImeComposing = true; });
+      ime.addEventListener('compositionend', async () => {
+        isImeComposing = false;
+        if (ime.value) {
+          const text = ime.value;
+          ime.value = '';
+          const res = await fetch('/api/emr/type-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          updateUiFromState(await res.json());
+        }
+      });
+      ime.addEventListener('input', async () => {
+        if (!isImeComposing && ime.value) {
+          const text = ime.value;
+          ime.value = '';
+          const res = await fetch('/api/emr/type-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          updateUiFromState(await res.json());
+        }
+      });
+      ime.addEventListener('keydown', async (ev) => {
+        if (isImeComposing) return;
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+          ev.preventDefault();
+          await execCmd(ev.shiftKey ? 'Redo' : 'Undo');
+          return;
+        }
+        if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Delete'].includes(ev.key)) {
+          ev.preventDefault();
+          const res = await fetch('/api/emr/key', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key: ev.key })
+          });
+          updateUiFromState(await res.json());
+        }
+      });
+
+      const res = await fetch('/api/emr/init');
+      updateUiFromState(await res.json());
+    });
+  </script>
+</body>
+</html>

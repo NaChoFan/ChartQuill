@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+.dotnet_home/
+.vs/
+*.user
+*.suo
+
+# Local demo data and diagnostics
+**/last-loaded-client.xml
+**/saved-drafts/
+**/saved-mcp-demo-drafts/
+editor-mcp-audit.jsonl
+agent-trial-usage.json
+agent-trial-usage.json.new
+agent-trial-usage.backup-*.json
+/docs

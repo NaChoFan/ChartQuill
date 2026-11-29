@@ -1,0 +1,48 @@
+<svg viewBox="0 0 1200 280" width="1200" height="280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="落笔成历 ChartQuill — 面向 AI 医生端的结构化电子病历引擎">
+  <defs>
+    <linearGradient id="cq-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B192C" />
+      <stop offset="52%" stop-color="#102A43" />
+      <stop offset="100%" stop-color="#0E3B4A" />
+    </linearGradient>
+    <linearGradient id="cq-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+    <pattern id="cq-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.09" stroke-width="1" />
+    </pattern>
+    <clipPath id="cq-clip">
+      <rect width="1200" height="280" rx="16" ry="16" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cq-clip)">
+    <rect width="1200" height="280" fill="url(#cq-bg)" />
+    <rect width="1200" height="280" fill="url(#cq-grid)" />
+
+    <!-- Subtle ambient glows -->
+    <circle cx="1040" cy="40" r="210" fill="#2DD4BF" fill-opacity="0.09" />
+    <circle cx="140" cy="250" r="180" fill="#38BDF8" fill-opacity="0.08" />
+
+    <!-- Subtle clinical waveform + structured nodes -->
+    <path d="M 56 226 L 236 226 L 254 198 L 269 242 L 284 176 L 301 236 L 316 226 L 448 226" fill="none" stroke="url(#cq-accent)" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 752 226 L 884 226 L 900 202 L 914 238 L 930 182 L 946 234 L 960 226 L 1144 226" fill="none" stroke="url(#cq-accent)" stroke-width="2" stroke-opacity="0.30" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Emblem: Structured Chart + Quill -->
+    <g transform="translate(570, 28)">
+      <rect x="0" y="0" width="60" height="60" rx="15" fill="#0F2942" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5" />
+      <path d="M 15 19 H 33 M 15 29 H 29 M 15 39 H 25" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M 45 14 C 35 17 28 26 26 37 L 23 46 L 32 43 C 41 40 47 31 47 18 Z" fill="url(#cq-accent)" fill-opacity="0.94" />
+      <path d="M 23 46 L 39 25" stroke="#0B192C" stroke-width="1.9" stroke-linecap="round" />
+    </g>
+
+    <!-- Title & Positioning -->
+    <text x="600" y="136" text-anchor="middle" fill="#F8FAFC" font-size="40" font-weight="700" letter-spacing="1.5" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif">落笔成历 · ChartQuill</text>
+    <text x="600" y="176" text-anchor="middle" fill="#CBD5E1" font-size="17" font-weight="400" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif">面向 AI 医生端的结构化电子病历引擎 · 让 AI 读懂、同步与起草病历，让医生落笔定稿</text>
+    <text x="600" y="210" text-anchor="middle" fill="#7DD3FC" font-size="13.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">AI-Native Structured EMR  ·  .NET 10 Zero-Dep Core  ·  Clinical Vector Expressions  ·  Human-in-the-Loop MCP</text>
+
+    <!-- Subtle top/bottom hairline -->
+    <rect x="0.75" y="0.75" width="1198.5" height="278.5" rx="15.25" ry="15.25" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1.5" />
+  </g>
+</svg>

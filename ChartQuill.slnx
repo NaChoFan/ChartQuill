@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ChartQuill.Mcp/ChartQuill.Mcp.csproj" />
+  </Folder>
+</Solution>

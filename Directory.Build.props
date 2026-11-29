@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <UseAppHost>false</UseAppHost>
+    <ChartQuillCoreProject Condition="'$(ChartQuillCoreProject)' == ''">$(MSBuildThisFileDirectory)src/ChartQuill.Core/ChartQuill.Core.csproj</ChartQuillCoreProject>
+  </PropertyGroup>
+
+  <Target Name="RequireChartQuillCore" BeforeTargets="ResolveProjectReferences"
+          Condition="'$(UsesChartQuillCore)' == 'true' and !Exists('$(ChartQuillCoreProject)')">
+    <Error Text="Set ChartQuillCoreProject to the path of ChartQuill.Core.csproj to build $(MSBuildProjectName)." />
+  </Target>
+</Project>
