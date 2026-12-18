@@ -1,0 +1,8 @@
+{
+  "repository": "NaChoFan/ChartQuill",
+  "product": "ChartQuill",
+  "initial": "1.0.0",
+  "required": [
+    "ChartQuill-.*-win-x64\\.zip"
+  ]
+}
