@@ -7,11 +7,11 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)
 ![MCP](https://img.shields.io/badge/MCP-2025--11--25-14B8A6?style=flat-square)
 ![Hosts](https://img.shields.io/badge/Hosts-Web%20%7C%20WASM%20%7C%20Desktop-334155?style=flat-square)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-22C55E?style=flat-square)](LICENSE)
 
 <p><a href="README.md">简体中文</a> · <b>English</b></p>
 
-**An open-source AI-native structured Electronic Medical Record (EMR) engine for physician workflows — editable, verifiable, and built for end-to-end AI collaboration.**
+**A source-available AI-native structured Electronic Medical Record (EMR) engine for physician workflows — editable, verifiable, and built for end-to-end AI collaboration.**
 Make clinical records **machine-readable, syncable across visits, validatable, and reviewable**, so AI assists with precision while physicians stay in full control of every final commit.
 
 [Why ChartQuill](#why-chartquill) · [AI Physician Workflows](#ai-physician-workflows) · [Human-in-the-Loop Flow](#human-in-the-loop-flow) · [Quick Start](#quick-start) · [MCP Integration](#mcp-integration) · [HIS & Workstation Integration](#his--clinical-workstation-integration) · [Architecture](#architecture)
@@ -156,8 +156,8 @@ ChartQuill is built to embed cleanly into existing hospital information systems 
 ## Medical Compliance Notice
 
 > [!IMPORTANT]
-> The built-in workbench samples and MCP demo operate exclusively on **synthetic medical records** for open-source development, technical evaluation, and integration. Deploying ChartQuill in real hospital HIS/EMR environments requires the deployer to implement authentication, encounter-scoped authorization, audit logging, and compliant clinical e-signature workflows.
+> The built-in workbench samples and MCP demo operate exclusively on **synthetic medical records** for development, technical evaluation, and integration. Deploying ChartQuill in real hospital HIS/EMR environments requires the deployer to implement authentication, encounter-scoped authorization, audit logging, and compliant clinical e-signature workflows.
 
 ## License
 
-The source in this repository is licensed under the [MIT License](LICENSE).
+The original code of ChartQuill is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and other specified parties. See the license for the full terms of use, modification and redistribution. Third-party components retain their own licenses.

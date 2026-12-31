@@ -7,7 +7,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?style=flat-square&logo=dotnet)
 ![MCP](https://img.shields.io/badge/MCP-2025--11--25-14B8A6?style=flat-square)
 ![Hosts](https://img.shields.io/badge/Hosts-Web%20%7C%20WASM%20%7C%20Desktop-334155?style=flat-square)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-22C55E?style=flat-square)](LICENSE)
 
 <p><b>简体中文</b> · <a href="README_EN.md">English</a></p>
 
@@ -156,8 +156,8 @@ ChartQuill 定位为可嵌入现有医疗信息系统的轻量级结构化内核
 ## 医疗合规与使用声明
 
 > [!IMPORTANT]
-> 当前仓库内置的工作台样例与 MCP 演示均基于**合成病历数据**，面向开源开发、技术验证与二次集成。将 ChartQuill 接入真实医疗机构 HIS/EMR 生产环境时，需由部署方补齐医院身份认证、患者就诊级授权范围校验、审计日志与合规电子审签流程。
+> 当前仓库内置的工作台样例与 MCP 演示均基于**合成病历数据**，面向开发、技术验证与二次集成。将 ChartQuill 接入真实医疗机构 HIS/EMR 生产环境时，需由部署方补齐医院身份认证、患者就诊级授权范围校验、审计日志与合规电子审签流程。
 
-## 开源协议
+## 许可协议
 
-本仓库源码采用 [MIT License](LICENSE)。
+ChartQuill 的原创代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 许可公开源码。第 2 条明确排除 Anthropic 等特定主体。使用、修改和再分发须遵守完整许可条款。第三方组件保留各自的许可。
